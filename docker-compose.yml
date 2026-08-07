@@ -1,0 +1,45 @@
+name: duckdb-backups
+
+services:
+  # Consulta el Parquet donde esta. No carga nada al arrancar.
+  consulta:
+    build: .
+    ports: ["8000:8000"]
+    volumes: ["backup:/srv/data"]
+    environment:
+      ROWS: ${ROWS:-100000000}
+      LOAD_MODE: direct
+      DATA_PATH: data/movimientos.parquet
+      BQ_USD_PER_TIB: ${BQ_USD_PER_TIB:-6.25}
+
+  # La otra decision de arquitectura: copiar el backup completo a RAM al
+  # arrancar. Arranca lento y necesita memoria, pero cada consulta parte
+  # de una tabla ya materializada.
+  #   docker compose --profile memoria up consulta-memoria
+  consulta-memoria:
+    build: .
+    profiles: ["memoria"]
+    ports: ["8001:8000"]
+    volumes: ["backup:/srv/data"]
+    environment:
+      ROWS: ${ROWS:-100000000}
+      LOAD_MODE: memory
+      DATA_PATH: data/movimientos.parquet
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+
+  # La carrera: pandas vs DuckDB en procesos aislados.
+  #   docker compose --profile bench run --rm carrera
+  carrera:
+    build: .
+    profiles: ["bench"]
+    volumes: ["backup:/srv/data"]
+    environment:
+      DATA_PATH: data/movimientos.parquet
+      BQ_USD_PER_TIB: ${BQ_USD_PER_TIB:-6.25}
+    entrypoint: ["python", "scripts/benchmark.py"]
+
+volumes:
+  backup:

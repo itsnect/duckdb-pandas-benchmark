@@ -1,0 +1,6 @@
+duckdb>=1.1
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pyarrow>=17
+numpy>=1.26
+pandas>=2.2

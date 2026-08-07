@@ -1,0 +1,1 @@
+docs/demo.gif — reemplaza este archivo con el GIF de la consola en accion.

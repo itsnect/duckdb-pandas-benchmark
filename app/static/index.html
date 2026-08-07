@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backup historico · consulta directa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2EDE3;
+  --paper-2:#EAE3D6;
+  --ink:#16150F;
+  --olive:#4E5A3F;
+  --red:#A33A22;
+  --rule:#D2C9B7;
+  --muted:#6E6858;
+  --serif:"Playfair Display",Georgia,serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--mono);
+  font-size:13px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.tabular{font-variant-numeric:tabular-nums}
+
+/* ── cabecera de reporte ───────────────────────────────── */
+.reporte{
+  border-bottom:1px solid var(--ink);
+  padding:14px 20px 12px;
+  display:flex;flex-wrap:wrap;gap:10px 32px;align-items:baseline;
+}
+.reporte h1{
+  font-family:var(--serif);font-weight:700;font-size:19px;
+  margin:0;letter-spacing:-.01em;
+}
+.reporte h1 em{font-style:normal;color:var(--red)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-left:auto}
+.dato{display:flex;gap:7px;align-items:baseline}
+.dato .k{
+  font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);
+}
+.dato .v{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.pill{
+  border:1px solid var(--olive);color:var(--olive);
+  padding:1px 7px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+}
+
+/* ── grilla ────────────────────────────────────────────── */
+.grilla{display:grid;grid-template-columns:262px minmax(0,1fr);min-height:calc(100% - 48px)}
+aside{border-right:1px solid var(--rule);display:flex;flex-direction:column}
+main{display:flex;flex-direction:column;min-width:0}
+
+.bloque{border-bottom:1px solid var(--rule);padding:13px 16px}
+.bloque:last-child{border-bottom:0}
+.rotulo{
+  font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 9px;display:flex;justify-content:space-between;
+}
+
+/* ── presets como partidas de libro ────────────────────── */
+.presets{list-style:none;margin:0;padding:0}
+.preset{
+  display:grid;grid-template-columns:22px 1fr;gap:9px;
+  width:100%;text-align:left;background:none;border:0;cursor:pointer;
+  font-family:var(--mono);font-size:12.5px;color:var(--ink);
+  padding:6px 4px;border-bottom:1px dotted var(--rule);
+}
+.preset:last-child{border-bottom:0}
+.preset:hover,.preset:focus-visible{background:var(--paper-2);outline:none}
+.preset[aria-current="true"]{background:var(--ink);color:var(--paper)}
+.preset[aria-current="true"] .n{color:var(--paper)}
+.preset .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px}
+.preset .nota{display:block;color:var(--muted);font-size:10.5px;line-height:1.35;margin-top:2px}
+.preset[aria-current="true"] .nota{color:var(--paper-2)}
+
+/* ── esquema con peso por columna ──────────────────────── */
+.esquema{list-style:none;margin:0;padding:0;font-size:11.5px}
+.col{padding:3px 0;border-bottom:1px dotted var(--rule)}
+.col:last-child{border-bottom:0}
+.col .fila1{display:flex;gap:8px;align-items:baseline}
+.col .nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col .tipo{display:block;color:var(--muted);font-size:9.5px;margin-top:2px}
+.col .peso{
+  font-variant-numeric:tabular-nums;color:var(--muted);font-size:10px;
+}
+.barra{height:3px;background:var(--paper-2);margin-top:3px}
+.barra i{display:block;height:100%;background:var(--rule)}
+.col .marca{
+  font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--paper);background:var(--olive);padding:1px 4px;visibility:hidden;
+}
+.col.tocada .marca{visibility:visible}
+.col.tocada .nom{font-weight:600}
+.col.tocada .barra i{background:var(--olive)}
+
+/* ── firma: el tiempo ──────────────────────────────────── */
+.medicion{
+  border-bottom:1px solid var(--ink);
+  padding:20px 24px 16px;
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 40px;
+}
+.tiempo{line-height:.85}
+.tiempo .cifra{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(50px,8.5vw,88px);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.03em;display:inline-block;
+}
+.tiempo .unidad{
+  font-family:var(--mono);font-size:15px;font-weight:500;
+  color:var(--muted);margin-left:8px;letter-spacing:.04em;
+}
+.tiempo .pie{
+  font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--muted);margin-top:11px;
+}
+.contraste{display:flex;flex-direction:column;gap:5px;margin-left:auto;text-align:right}
+.contraste .linea{display:flex;gap:12px;justify-content:flex-end;align-items:baseline}
+.contraste .et{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted)}
+.contraste .val{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.contraste .val.plata{color:var(--red)}
+.contraste .val.gratis{color:var(--olive)}
+.contraste .glosa{font-size:10.5px;color:var(--muted);max-width:34ch;line-height:1.4}
+
+/* ── editor ────────────────────────────────────────────── */
+.editor{border-bottom:1px solid var(--rule);padding:13px 16px}
+textarea{
+  width:100%;min-height:118px;resize:vertical;
+  background:var(--paper-2);color:var(--ink);
+  border:1px solid var(--rule);border-radius:0;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;
+  padding:11px 12px;tab-size:2;
+}
+textarea:focus{outline:2px solid var(--olive);outline-offset:-1px}
+.acciones{display:flex;align-items:center;gap:14px;margin-top:9px;flex-wrap:wrap}
+button.correr{
+  font-family:var(--mono);font-size:12px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;
+  background:var(--ink);color:var(--paper);
+  border:1px solid var(--ink);padding:8px 18px;cursor:pointer;
+}
+button.correr:hover{background:var(--olive);border-color:var(--olive)}
+button.correr:disabled{opacity:.45;cursor:progress}
+button.correr:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.atajo{font-size:10.5px;color:var(--muted)}
+
+/* ── buscador vectorial ────────────────────────────────── */
+.buscador{border-bottom:1px solid var(--rule);padding:13px 16px}
+.buscador-barra{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.buscador-barra input{
+  flex:1;min-width:180px;
+  background:var(--paper-2);color:var(--ink);
+  border:1px solid var(--rule);border-radius:0;
+  font-family:var(--mono);font-size:12.5px;padding:7px 10px;
+}
+.buscador-barra input:focus{outline:2px solid var(--olive);outline-offset:-1px}
+button.chico{padding:7px 14px;font-size:11px}
+.comparacion{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:13px}
+.lado-tit{
+  font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);
+  margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid var(--rule);
+}
+.lado-tit code{font-family:var(--mono);font-size:10px;letter-spacing:0;text-transform:none}
+.lado-tit span{float:right;color:var(--ink);font-weight:600}
+.hits{list-style:none;margin:0;padding:0;font-size:12px}
+.hits li{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px dotted var(--rule)}
+.hits li:last-child{border-bottom:0}
+.hits .sim{
+  font-variant-numeric:tabular-nums;color:var(--olive);font-weight:600;
+  min-width:42px;font-size:11.5px;
+}
+.hits .g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hits .mov{color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.hits .nada{color:var(--muted);font-style:italic;border:0}
+.hits li.debil .sim{color:var(--muted)}
+.hits li.debil .g{color:var(--muted)}
+@media (max-width:860px){.comparacion{grid-template-columns:1fr;gap:16px}}
+
+/* ── resultados ────────────────────────────────────────── */
+.resultado{flex:1;min-height:0;overflow:auto;padding:0 0 40px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+thead th{
+  position:sticky;top:0;background:var(--paper);
+  border-bottom:1px solid var(--ink);
+  text-align:left;padding:8px 14px;white-space:nowrap;
+  font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);
+  font-weight:500;
+}
+tbody td{
+  border-bottom:1px dotted var(--rule);padding:6px 14px;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+tbody tr:hover td{background:var(--paper-2)}
+td.num{text-align:right}
+td.neg{color:var(--red)}
+td.nulo{color:var(--muted);font-style:italic}
+.vacio,.error{padding:26px 24px;max-width:62ch}
+.vacio{color:var(--muted)}
+.error{color:var(--red);border-left:3px solid var(--red);background:var(--paper-2)}
+.error strong{display:block;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:5px}
+.aviso{padding:9px 24px;font-size:11px;color:var(--muted);border-bottom:1px dotted var(--rule)}
+
+.fade{animation:sube .22s ease-out}
+@keyframes sube{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}}
+
+@media (max-width:860px){
+  .grilla{grid-template-columns:1fr}
+  aside{border-right:0;border-bottom:1px solid var(--ink);order:2}
+  main{order:1}
+  .meta{margin-left:0}
+  .contraste{margin-left:0;text-align:left}
+  .contraste .linea{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+
+<header class="reporte">
+  <h1>Backup historico · <em>movimientos</em></h1>
+  <div class="meta">
+    <span class="pill" id="modo">cargando</span>
+    <span class="dato"><span class="k">filas</span><span class="v tabular" id="m-filas">—</span></span>
+    <span class="dato"><span class="k">columnas</span><span class="v tabular" id="m-cols">—</span></span>
+    <span class="dato"><span class="k">en disco</span><span class="v tabular" id="m-peso">—</span></span>
+    <span class="dato"><span class="k">arranque</span><span class="v tabular" id="m-arranque">—</span></span>
+  </div>
+</header>
+
+<div class="grilla">
+  <aside>
+    <div class="bloque">
+      <p class="rotulo"><span>Consultas</span><span id="n-presets"></span></p>
+      <ul class="presets" id="presets"></ul>
+    </div>
+    <div class="bloque">
+      <p class="rotulo"><span>Columnas</span><span>peso comprimido</span></p>
+      <ul class="esquema" id="esquema"><li class="col"><span class="peso">—</span></li></ul>
+    </div>
+  </aside>
+
+  <main>
+    <section class="medicion">
+      <div class="tiempo">
+        <span class="cifra" id="cifra">—</span><span class="unidad" id="unidad"></span>
+        <div class="pie" id="pie-tiempo">esperando la primera consulta</div>
+      </div>
+      <div class="contraste">
+        <div class="linea">
+          <span class="et">este servicio</span>
+          <span class="val gratis" id="costo-duck">$0</span>
+        </div>
+        <div class="linea">
+          <span class="et">BigQuery · estimado</span>
+          <span class="val plata" id="costo-bq">—</span>
+        </div>
+        <div class="glosa" id="glosa-costo">
+          Estimacion calculada aca mismo: no se ejecuta nada en BigQuery. Se cobra por el
+          tamano logico de las columnas escaneadas, que es mayor que el comprimido en disco.
+        </div>
+      </div>
+    </section>
+
+    <section class="editor">
+      <textarea id="sql" spellcheck="false" aria-label="Consulta SQL">SELECT count(*) AS movimientos FROM movimientos</textarea>
+      <div class="acciones">
+        <button class="correr" id="correr">Ejecutar</button>
+        <span class="atajo">⌘/Ctrl + Enter</span>
+        <span class="atajo" id="filas-devueltas"></span>
+      </div>
+    </section>
+
+    <section class="buscador" id="buscador" hidden>
+      <div class="buscador-barra">
+        <span class="rotulo" style="margin:0">Buscar glosa</span>
+        <input id="q" type="search" placeholder="transferencia, giro cajero, comision..." aria-label="Texto a buscar">
+        <button class="correr chico" id="btn-buscar">Buscar</button>
+        <span class="atajo" id="buscador-meta"></span>
+      </div>
+      <div class="comparacion" id="comparacion" hidden>
+        <div class="lado">
+          <p class="lado-tit">SQL <code>ILIKE</code> <span id="n-like"></span></p>
+          <ul class="hits" id="hits-like"></ul>
+        </div>
+        <div class="lado">
+          <p class="lado-tit">Coseno sobre vectores <span id="n-vec"></span></p>
+          <ul class="hits" id="hits-vec"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="resultado" id="resultado">
+      <p class="vacio">Elige una consulta de la izquierda o escribe la tuya. Solo lectura.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString('es-CL');
+let ESQUEMA = [], MAX_BYTES = 1, PRESETS = [];
+
+const gb = b => b >= 1024**3 ? (b/1024**3).toFixed(2)+' GB'
+              : b >= 1024**2 ? (b/1024**2).toFixed(1)+' MB'
+              : (b/1024).toFixed(0)+' KB';
+
+async function jget(u){ const r = await fetch(u); if(!r.ok) throw new Error((await r.json().catch(()=>({}))).detail || r.statusText); return r.json(); }
+
+/* ── estado del servicio ─────────────────────────────── */
+async function cargarEstado(){
+  const e = await jget('/api/estado');
+  $('#modo').textContent = e.listo ? 'modo ' + e.modo : 'sin backup';
+  if(!e.listo){
+    $('#resultado').innerHTML = `<div class="error"><strong>El backup no esta cargado</strong>${e.error||''}</div>`;
+    return;
+  }
+  $('#m-filas').textContent    = fmt(e.filas);
+  $('#m-cols').textContent     = e.columnas;
+  $('#m-peso').textContent     = gb(e.tamano_archivo_bytes);
+  $('#m-arranque').textContent = e.tiempo_arranque_ms < 1000
+      ? Math.round(e.tiempo_arranque_ms)+' ms'
+      : (e.tiempo_arranque_ms/1000).toFixed(1)+' s';
+
+  if(e.busqueda_lista){
+    $('#buscador').hidden = false;
+    $('#buscador-meta').textContent =
+      `${e.glosas} glosas · ${e.embed_dim} dimensiones · ${e.embed_proveedor}`;
+  }
+}
+
+/* ── barra lateral ───────────────────────────────────── */
+async function cargarPresets(){
+  PRESETS = await jget('/api/presets');
+  $('#n-presets').textContent = PRESETS.length;
+  $('#presets').innerHTML = PRESETS.map((p,i)=>`
+    <li><button class="preset" data-id="${p.id}">
+      <span class="n">${String(i+1).padStart(2,'0')}</span>
+      <span>${p.titulo}<span class="nota">${p.nota}</span></span>
+    </button></li>`).join('');
+  document.querySelectorAll('.preset').forEach(b=>{
+    b.onclick = () => {
+      const p = PRESETS.find(x=>x.id===b.dataset.id);
+      document.querySelectorAll('.preset').forEach(o=>o.setAttribute('aria-current', o===b));
+      $('#sql').value = p.sql;
+      ejecutar();
+    };
+  });
+}
+
+async function cargarEsquema(){
+  try{ ESQUEMA = await jget('/api/esquema'); }catch{ return; }
+  MAX_BYTES = Math.max(...ESQUEMA.map(c=>c.bytes), 1);
+  pintarEsquema([]);
+}
+
+function pintarEsquema(tocadas){
+  const set = new Set(tocadas.map(c=>c.toLowerCase()));
+  $('#esquema').innerHTML = ESQUEMA.map(c=>`
+    <li class="col ${set.has(c.columna.toLowerCase())?'tocada':''}">
+      <div class="fila1">
+        <span class="nom">${c.columna}</span>
+        <span class="marca">leida</span>
+        <span class="peso">${c.bytes?gb(c.bytes):''}</span>
+      </div>
+      <div class="barra"><i style="width:${Math.max(2,c.bytes/MAX_BYTES*100)}%"></i></div>
+      <span class="tipo">${c.tipo.toLowerCase().replace(/dictionary\(.*?,\s*/,'').replace(')','')}</span>
+    </li>`).join('');
+}
+
+/* ── la firma: el numero ─────────────────────────────── */
+let animacion = 0;
+function pintarTiempo(ms){
+  const seg = ms >= 1000;
+  const valor = seg ? ms/1000 : ms;
+  const texto = seg ? valor.toFixed(2) : String(Math.round(valor));
+  $('#unidad').textContent = seg ? 's' : 'ms';
+
+  const token = ++animacion;   // invalida cualquier animacion en curso
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    $('#cifra').textContent = texto;
+    return;
+  }
+  const dur = 260, t0 = performance.now(), objetivo = parseFloat(texto);
+  (function paso(t){
+    if(token !== animacion) return;
+    const k = Math.min(1,(t-t0)/dur), v = objetivo*(1-Math.pow(1-k,3));
+    $('#cifra').textContent = k >= 1 ? texto : (seg ? v.toFixed(2) : String(Math.round(v)));
+    if(k<1) requestAnimationFrame(paso);
+  })(t0);
+}
+
+function pintarCosto(c, filas){
+  if(!c || !c.disponible){ $('#costo-bq').textContent = '—'; return; }
+  $('#costo-bq').textContent = c.usd < 0.01
+    ? '$'+c.usd.toFixed(4)+' USD'
+    : '$'+c.usd.toFixed(2)+' USD';
+  $('#glosa-costo').textContent =
+    `estimado · ${gb(c.bytes_escaneados)} logicos (${gb(c.bytes_comprimidos)} comprimidos en disco)`
+    + ` · ${c.columnas_tocadas.length} de ${c.columnas_totales} columnas · ${fmt(filas)} filas`
+    + ` · ${c.usd_por_tib} USD por TiB`;
+  pintarEsquema(c.columnas_tocadas);
+}
+
+/* ── tabla ───────────────────────────────────────────── */
+const esNum = v => typeof v === 'number';
+function tabla(r){
+  const th = r.columnas.map(c=>`<th>${c}</th>`).join('');
+  const tr = r.filas.map(f=>'<tr>'+f.map(v=>{
+    if(v===null) return '<td class="nulo">null</td>';
+    if(esNum(v)) return `<td class="num${v<0?' neg':''}">${fmt(v)}</td>`;
+    return `<td>${String(v).replace(/[<>&]/g,m=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[m]))}</td>`;
+  }).join('')+'</tr>').join('');
+  const aviso = r.truncado ? `<p class="aviso">Se muestran las primeras ${r.n_filas} filas del resultado.</p>` : '';
+  return aviso + `<table><thead><tr>${th}</tr></thead><tbody class="fade">${tr}</tbody></table>`;
+}
+
+/* ── ejecutar ────────────────────────────────────────── */
+let peticion = 0;
+async function ejecutar(){
+  const sql = $('#sql').value.trim();
+  if(!sql) return;
+  const token = ++peticion;          // solo la consulta mas nueva puede pintar
+  const btn = $('#correr');
+  btn.disabled = true; btn.textContent = 'Corriendo';
+  $('#pie-tiempo').textContent = 'ejecutando';
+
+  try{
+    const r = await fetch('/api/consulta',{
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({sql})
+    });
+    const data = await r.json();
+    if(token !== peticion) return;   // llego tarde: ya hay otra consulta en curso
+    if(!r.ok) throw new Error(data.detail || 'La consulta fallo.');
+
+    pintarTiempo(data.ms);
+    pintarCosto(data.costo_bigquery, data.filas_escaneadas);
+    $('#pie-tiempo').textContent = `sobre ${fmt(data.filas_escaneadas)} filas`;
+    $('#filas-devueltas').textContent = `${data.n_filas} fila${data.n_filas===1?'':'s'} devuelta${data.n_filas===1?'':'s'}`;
+    $('#resultado').innerHTML = data.n_filas
+      ? tabla(data)
+      : '<p class="vacio">La consulta no devolvio filas.</p>';
+  }catch(e){
+    if(token !== peticion) return;
+    $('#cifra').textContent = '—'; $('#unidad').textContent = '';
+    $('#pie-tiempo').textContent = 'sin resultado';
+    $('#filas-devueltas').textContent = '';
+    $('#resultado').innerHTML = `<div class="error"><strong>Consulta rechazada</strong>${e.message}</div>`;
+  }finally{
+    if(token === peticion){ btn.disabled = false; btn.textContent = 'Ejecutar'; }
+  }
+}
+
+/* ── buscador vectorial ──────────────────────────────── */
+let busqueda = 0;
+async function buscar(){
+  const q = $('#q').value.trim();
+  if(!q) return;
+  const token = ++busqueda;
+  const btn = $('#btn-buscar');
+  btn.disabled = true; btn.textContent = 'Buscando';
+
+  try{
+    const r = await fetch(`/api/buscar?q=${encodeURIComponent(q)}&k=8`);
+    const d = await r.json();
+    if(token !== busqueda) return;
+    if(!r.ok) throw new Error(d.detail || 'La busqueda fallo.');
+
+    $('#comparacion').hidden = false;
+    $('#n-like').textContent = d.like.length;
+    $('#n-vec').textContent  = d.vectorial.length;
+
+    $('#hits-like').innerHTML = d.like.length
+      ? d.like.map(h=>`<li><span class="sim">—</span><span class="g">${h.glosa}</span><span class="mov">${fmt(h.movimientos)}</span></li>`).join('')
+      : '<li class="nada">Ninguna glosa contiene ese texto exacto.</li>';
+
+    $('#hits-vec').innerHTML = d.vectorial.map(h=>
+      `<li class="${h.similitud < 0.25 ? 'debil' : ''}">
+         <span class="sim">${h.similitud.toFixed(2)}</span>
+         <span class="g">${h.glosa}</span>
+         <span class="mov">${fmt(h.movimientos)}</span>
+       </li>`).join('');
+
+    $('#buscador-meta').textContent =
+      `${d.glosas_indexadas} glosas · ${d.dimensiones} dimensiones · ${d.proveedor}`
+      + ` · coseno ${d.ms_busqueda} ms · ILIKE ${d.ms_like} ms`;
+  }catch(e){
+    if(token !== busqueda) return;
+    $('#comparacion').hidden = true;
+    $('#buscador-meta').textContent = e.message;
+  }finally{
+    if(token === busqueda){ btn.disabled = false; btn.textContent = 'Buscar'; }
+  }
+}
+
+$('#btn-buscar').onclick = buscar;
+$('#q').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); buscar(); }});
+
+$('#correr').onclick = ejecutar;
+$('#sql').addEventListener('keydown', e=>{
+  if((e.metaKey||e.ctrlKey) && e.key==='Enter'){ e.preventDefault(); ejecutar(); }
+});
+
+(async ()=>{
+  await cargarEstado();
+  await Promise.all([cargarPresets(), cargarEsquema()]);
+})();
+</script>
+</body>
+</html>
